@@ -3,11 +3,11 @@ const WorkbenchFooter = <template>
 <footer class="wb-footer">
 <div class="wb-inner">
 <div class="wb-row">
-<p class="wb-brand"><a class="wb-name" href="https://joegaudet.com/railyard/"><img src="https://joegaudet.com/railyard/logo.svg" alt="" width="24" height="24">Railyard</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
+<p class="wb-brand"><a class="wb-name" href="https://ember-workbench.dev/railyard/"><img src="https://ember-workbench.dev/railyard/logo.svg" alt="" width="24" height="24">Railyard</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
 <ul class="wb-links">
-<li><a href="https://joegaudet.com/railyard/">Home</a></li>
-<li><a href="https://joegaudet.com/railyard/guide/">Guide</a></li>
-<li><a href="https://github.com/joegaudet/railyard">GitHub</a></li>
+<li><a href="https://ember-workbench.dev/railyard/">Home</a></li>
+<li><a href="https://ember-workbench.dev/railyard/guide/">Guide</a></li>
+<li><a href="https://github.com/ember-workbench/railyard">GitHub</a></li>
 </ul>
 </div>
 <div class="wb-family">

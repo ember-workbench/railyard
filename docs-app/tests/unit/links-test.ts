@@ -2,7 +2,7 @@ import { module, test } from 'qunit'
 import { routablePath } from 'docs-app/links'
 
 const ROOT = '/railyard/guide/'
-const HERE = 'https://joegaudet.com/railyard/guide/getting-started/introduction.md'
+const HERE = 'https://ember-workbench.dev/railyard/guide/getting-started/introduction.md'
 
 module('Unit | routablePath', function () {
   test('a link inside the guide becomes an app-relative path', function (assert) {
@@ -25,7 +25,10 @@ module('Unit | routablePath', function () {
     assert.strictEqual(routablePath('/railyard/', HERE, ROOT), undefined, 'the project site')
     assert.strictEqual(routablePath('/railyard/demo/', HERE, ROOT), undefined, 'the demo')
     assert.strictEqual(routablePath('/real-enums/', HERE, ROOT), undefined)
-    assert.strictEqual(routablePath('https://github.com/joegaudet/railyard', HERE, ROOT), undefined)
+    assert.strictEqual(
+      routablePath('https://github.com/ember-workbench/railyard', HERE, ROOT),
+      undefined,
+    )
   })
 
   test('a jump to a heading on this page is left to the browser', function (assert) {

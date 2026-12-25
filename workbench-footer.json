@@ -4,7 +4,7 @@
   "logo": "logo.svg",
   "links": [
     ["Guide", "guide/"],
-    ["GitHub", "https://github.com/joegaudet/railyard"]
+    ["GitHub", "https://github.com/ember-workbench/railyard"]
   ],
   "targets": [
     {
@@ -15,7 +15,7 @@
     {
       "type": "gts",
       "file": "docs-app/app/components/workbench-footer.gts",
-      "base": "https://joegaudet.com/railyard/",
+      "base": "https://ember-workbench.dev/railyard/",
       "css": "docs-app/app/styles/workbench-footer.css"
     }
   ]
