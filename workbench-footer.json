@@ -2,6 +2,7 @@
   "slug": "railyard",
   "name": "Railyard",
   "logo": "logo.svg",
+  "header": true,
   "links": [
     ["Guide", "guide/"],
     ["GitHub", "https://github.com/ember-workbench/railyard"]
@@ -15,6 +16,7 @@
     {
       "type": "gts",
       "file": "docs-app/app/components/workbench-footer.gts",
+      "header": "docs-app/app/components/workbench-header.gts",
       "base": "https://ember-workbench.dev/railyard/",
       "css": "docs-app/app/styles/workbench-footer.css"
     }

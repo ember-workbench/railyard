@@ -21,3 +21,6 @@ scripts/workbench-footer/
 docs/site/workbench-footer.css
 docs-app/app/components/workbench-footer.gts
 docs-app/app/styles/workbench-footer.css
+docs/site/workbench-landing.css
+docs-app/app/components/workbench-header.gts
+docs-app/app/styles/workbench-guide.css
