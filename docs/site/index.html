@@ -13,113 +13,316 @@
     <meta property="og:site_name" content="Railyard" />
     <meta property="og:title" content="Railyard: a typed Railway client and deploy helpers" />
     <meta property="og:url" content="https://ember-workbench.dev/railyard/" />
-    <meta name="theme-color" content="#7e22ce" />
-    <!-- site.css first: it puts its layer below the layer of Joinery. -->
+    <meta name="theme-color" content="#1b1c1e" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- The font loads after the first paint; the system font shows until then. -->
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..500&family=Mona+Sans:wght@400..700&display=swap"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <link rel="stylesheet" href="workbench-landing.css" />
     <link rel="stylesheet" href="site.css" />
-    <!-- The CSS of Joinery, as an app imports it (`pnpm site:css` copies it in). -->
-    <link rel="stylesheet" href="joinery/tokens.css" />
-    <link rel="stylesheet" href="joinery/joinery.css" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="workbench-footer.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <nav class="site-nav" aria-label="Site">
-      <div class="container">
-        <a href="./" class="brand"
-          ><img src="logo.svg" alt="" width="28" height="28" /><span>Railyard</span></a
-        >
-        <ul>
-          <li><a href="#parts">Parts</a></li>
-          <li><a href="guide/">Guide</a></li>
-          <li><a href="https://github.com/ember-workbench/railyard">GitHub</a></li>
-        </ul>
-      </div>
-    </nav>
+    <!-- workbench-header: written by scripts/workbench-footer/footer.mjs; do not edit -->
+    <!-- prettier-ignore -->
+    <header class="wb-header">
+<div class="wb-bar">
+<a class="wb-home" href="https://ember-workbench.dev/" aria-label="Ember Workbench"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="26" height="26"><span>Ember Workbench</span></a>
+<a class="wb-tool" href="./"><img src="logo.svg" alt="" width="26" height="26">Railyard</a>
+<nav class="wb-nav" aria-label="Site">
+<ul>
+<li><a href="https://ember-workbench.dev/#tools">Tools</a></li>
+<li><a href="guide/">Guide</a></li>
+<li><a href="https://github.com/ember-workbench/railyard">GitHub</a></li>
+</ul>
+</nav>
+<a class="wb-search" data-workbench-search="header" href="https://ember-workbench.dev/?q=" aria-label="Search this site and the Workbench"><svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5 20 20"/></svg><span class="wb-search-label">Search</span><span class="wb-search-key" aria-hidden="true"></span></a>
+<details class="wb-menu">
+<summary>Menu</summary>
+<nav aria-label="Site menu">
+<ul>
+<li><a href="https://ember-workbench.dev/#tools">Tools</a></li>
+<li><a href="guide/">Guide</a></li>
+<li><a href="https://github.com/ember-workbench/railyard">GitHub</a></li>
+</ul>
+</nav>
+</details>
+</div>
+</header>
+    <!-- /workbench-header -->
 
-    <header class="hero">
-      <div class="container">
-        <p class="status-badge">On the bench: not released</p>
+    <div class="wb-page" style="--a: #8a3fcc; --at: #bf95e3">
+      <header class="px top" id="top">
         <h1>Deploy your stack to Railway from typed code</h1>
-        <p class="hero-sub">
-          Railyard is a typed client for the Railway public API. <code>deployStack</code> makes the
-          services of a project match a spec. A second run with the same spec changes nothing.
-        </p>
-        <p class="hero-actions">
-          <a
-            class="jn-button jn-button-variant-default jn-button-size-default"
-            data-slot="button"
-            href="guide/"
-            >Read the guide</a
-          >
-          <a
-            class="jn-button jn-button-variant-outline jn-button-size-default"
-            data-slot="button"
-            href="https://github.com/ember-workbench/railyard"
-            >See the code</a
-          >
-        </p>
+        <div>
+          <p class="s2">
+            Railyard is a typed client for the Railway public API. <code>deployStack</code> makes
+            the services of a project match a spec. A second run with the same spec changes nothing.
+          </p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 20px">
+            <a class="b1" href="guide/">Read the guide</a
+            ><a class="b2" href="https://github.com/ember-workbench/railyard">See the code</a>
+          </div>
+          <p class="m2" style="padding-top: 14px; font-size: 15px">Not released yet</p>
+        </div>
+      </header>
+      <div
+        class="stage"
+        role="img"
+        aria-label="An example app that uses Railyard. Each tag names a part."
+      >
+        <div class="in14">
+          <div class="fg" style="height: 560px">
+            <pre
+              class="a f0 lr"
+              style="
+                left: 0;
+                top: 0;
+                bottom: 0;
+                width: 520px;
+                padding: 28px 28px;
+                font-size: 12.8px;
+                line-height: 1.86;
+              "
+            ><i class="k">import</i> { createClient, deployStack }
+  <i class="k">from</i> <i class="t">'@railyard-ts/core'</i>
+
+<i class="k">const</i> railway = createClient()
+
+<i class="k">await</i> deployStack(railway, {
+  projectId: <i class="t">'…'</i>,
+  environmentId: <i class="t">'…'</i>,
+  services: {
+    clickhouse: {
+      image: <i class="t">'clickhouse/clickhouse-server:25.3'</i>,
+      variables: { CLICKHOUSE_DB: <i class="t">'benchdog'</i> },
+      volume: { mountPath: <i class="t">'/var/lib/clickhouse'</i> },
+    },
+    collector: {
+      image: <i class="t">'otel/opentelemetry-collector-contrib:0.120.0'</i>,
+      domain: { port: <i class="n">4318</i> },
+    },
+  },
+})</pre>
+            <div class="a dots" style="left: 520px; right: 0; top: 0; bottom: 0">
+              <svg class="a" style="inset: 0" width="520" height="560" aria-hidden="true">
+                <path d="M260 214V262" stroke="var(--a)" stroke-width="2.5" />
+                <path d="M254 254l6 9 6-9Z" fill="var(--a)" />
+              </svg>
+              <div
+                class="a bx"
+                style="
+                  left: 70px;
+                  top: 34px;
+                  width: 380px;
+                  padding: 16px 18px;
+                  box-shadow:
+                    inset 0 0 0 1px var(--fl2),
+                    0 18px 40px -20px rgba(0, 0, 0, 0.45);
+                "
+              >
+                <div class="r sb">
+                  <b class="q" style="font-size: 16px">collector</b
+                  ><span class="r ok" style="gap: 7px; font-size: 13.5px"
+                    ><span class="d"></span>Created</span
+                  >
+                </div>
+                <p class="mo m" style="margin: 5px 0 12px; white-space: nowrap">
+                  otel/opentelemetry-collector-contr…
+                </p>
+                <div class="r sb lt" style="height: 36px; font-size: 13.5px">
+                  <span class="m">Domain</span><span class="mo">port 4318</span>
+                </div>
+                <div class="r sb lt" style="height: 36px; font-size: 13.5px">
+                  <span class="m">Deploy</span><span class="mo">one</span>
+                </div>
+              </div>
+              <div
+                class="a bx"
+                style="
+                  left: 70px;
+                  top: 264px;
+                  width: 380px;
+                  padding: 16px 18px;
+                  box-shadow:
+                    inset 0 0 0 1px var(--fl2),
+                    0 18px 40px -20px rgba(0, 0, 0, 0.45);
+                "
+              >
+                <div class="r sb">
+                  <b class="q" style="font-size: 16px">clickhouse</b
+                  ><span class="r inf" style="gap: 7px; font-size: 13.5px"
+                    ><span class="d"></span>Updated</span
+                  >
+                </div>
+                <p class="mo m" style="margin: 5px 0 12px; white-space: nowrap">
+                  clickhouse/clickhouse-server:25.3
+                </p>
+                <div class="r sb lt" style="height: 36px; font-size: 13.5px">
+                  <span class="m">Volume</span><span class="mo">/var/lib/clickhouse</span>
+                </div>
+                <div class="r sb lt" style="height: 36px; font-size: 13.5px">
+                  <span class="m">CLICKHOUSE_DB</span><span class="mo">benchdog</span>
+                </div>
+              </div>
+              <div
+                class="a cd r"
+                style="
+                  left: 70px;
+                  right: 70px;
+                  bottom: 32px;
+                  height: 52px;
+                  padding: 0 18px;
+                  gap: 10px;
+                "
+              >
+                <svg
+                  class="m"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  style="flex: none"
+                >
+                  <path d="M3 8.6 6.4 12 13 4.6"></path></svg
+                ><span class="s">Run it again, and nothing changes.</span>
+              </div>
+            </div>
+          </div>
+          <span class="tg tl_" style="top: 147px; height: 24px"><code>deployStack</code></span
+          ><span class="wire" style="left: 192px; top: 159px; width: 22px"></span
+          ><span class="pin" style="left: 210px; top: 155px"></span
+          ><span class="tg tl_" style="top: 243px; height: 24px">a service</span
+          ><span class="wire" style="left: 192px; top: 255px; width: 22px"></span
+          ><span class="pin" style="left: 210px; top: 251px"></span
+          ><span class="tg tr_" style="top: 46px; height: 24px">created or updated</span
+          ><span class="wire" style="left: 1172px; top: 58px; width: 76px"></span
+          ><span class="pin" style="left: 1168px; top: 54px"></span
+          ><span class="tg tr_" style="top: 138px; height: 24px">domain</span
+          ><span class="wire" style="left: 1172px; top: 150px; width: 76px"></span
+          ><span class="pin" style="left: 1168px; top: 146px"></span
+          ><span class="tg tr_" style="top: 340px; height: 24px">volume</span
+          ><span class="wire" style="left: 1172px; top: 352px; width: 76px"></span
+          ><span class="pin" style="left: 1168px; top: 348px"></span
+          ><span class="tg tr_" style="top: 488px; height: 24px">the second run</span
+          ><span class="wire" style="left: 1172px; top: 500px; width: 76px"></span
+          ><span class="pin" style="left: 1168px; top: 496px"></span>
+        </div>
       </div>
-    </header>
-
-    <main id="main">
-      <section class="container" aria-labelledby="status-title">
-        <h2 id="status-title">Status</h2>
-        <p>
-          Railyard is on the bench of the
-          <a href="https://ember-workbench.dev/">Ember Workbench</a>. It is not on npm yet. The API
-          can change before 1.0.
-        </p>
-      </section>
-
-      <section class="container" id="parts" aria-labelledby="parts-title">
-        <h2 id="parts-title">The parts</h2>
-        <ul class="cards">
-          <li>
-            <h3>A typed client</h3>
-            <p>
-              Projects, environments, services, variables, volumes, domains, deployments and
-              buckets. Each query is checked against the real Railway schema in the tests.
+      <main id="main">
+        <section class="px scn" id="parts" aria-labelledby="parts-title">
+          <h2 id="parts-title">The parts</h2>
+          <div class="win">
+            <div class="pn p2">
+              <div>
+                <h3>A typed client</h3>
+                <p>
+                  Projects, environments, services, variables, volumes, domains, deployments and
+                  buckets. Each query is checked against the real Railway schema in the tests.
+                </p>
+              </div>
+              <div>
+                <h3><code>deployStack</code></h3>
+                <p>
+                  Give it the image, the variables, the volume and the domain of each service. It
+                  creates what is missing, updates what changed, and deploys each changed service
+                  once.
+                </p>
+              </div>
+              <div>
+                <h3>PR environments</h3>
+                <p>
+                  List the environment of each pull request, with its PR, the status of its deploys
+                  and its public URL.
+                </p>
+              </div>
+              <div>
+                <h3>A small CLI</h3>
+                <p>
+                  <code>railyard deploy stack.json</code> and
+                  <code>railyard envs &lt;project&gt;</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="px scn" aria-labelledby="status-title">
+          <div class="side">
+            <h2 id="status-title">On the bench</h2>
+            <p class="status">
+              Railyard is on the bench of the
+              <a href="https://ember-workbench.dev/">Ember Workbench</a>. It is not on npm yet. The
+              API can change before 1.0.
             </p>
-          </li>
-          <li>
-            <h3>deployStack</h3>
-            <p>
-              Give it the image, the variables, the volume and the domain of each service. It
-              creates what is missing, updates what changed, and deploys each changed service once.
-            </p>
-          </li>
-          <li>
-            <h3>PR environments</h3>
-            <p>
-              List the environment of each pull request, with its PR, the status of its deploys and
-              its public URL.
-            </p>
-          </li>
-          <li>
-            <h3>A small CLI</h3>
-            <p>
-              <code>railyard deploy stack.json</code> and
-              <code>railyard envs &lt;project&gt;</code>.
-            </p>
-          </li>
-        </ul>
-      </section>
-    </main>
-
+          </div>
+        </section>
+        <section class="px scn" aria-labelledby="with-title">
+          <h2 id="with-title">Works well with</h2>
+          <div class="win">
+            <ul class="pn p2 rel">
+              <li>
+                <a href="https://ember-workbench.dev/benchdog/"
+                  ><img
+                    src="https://ember-workbench.dev/images/logos/benchdog.svg"
+                    alt=""
+                    width="40"
+                    height="40"
+                  />
+                  <div>
+                    <h3>Benchdog</h3>
+                    <p>
+                      Flags, experiments, APM and access. It uses Railyard to deploy ClickHouse and
+                      the OpenTelemetry Collector.
+                    </p>
+                  </div></a
+                >
+              </li>
+              <li>
+                <a href="https://ember-workbench.dev/kiln/"
+                  ><img
+                    src="https://ember-workbench.dev/images/logos/kiln.svg"
+                    alt=""
+                    width="40"
+                    height="40"
+                  />
+                  <div>
+                    <h3>Kiln</h3>
+                    <p>
+                      A review app for pull request stacks. It uses Railyard for workers and for PR
+                      environments.
+                    </p>
+                  </div></a
+                >
+              </li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
     <!-- workbench-footer: written by scripts/workbench-footer/footer.mjs; do not edit -->
     <!-- prettier-ignore -->
     <footer class="wb-footer">
 <div class="wb-inner">
 <div class="wb-row">
-<p class="wb-brand"><a class="wb-name" href="./"><img src="logo.svg" alt="" width="24" height="24">Railyard</a> <span>MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></span></p>
+<a class="wb-name" href="./"><img src="logo.svg" alt="" width="30" height="30">Railyard</a>
 <ul class="wb-links">
 <li><a href="guide/">Guide</a></li>
 <li><a href="https://github.com/ember-workbench/railyard">GitHub</a></li>
 </ul>
+<a class="wb-search" data-workbench-search="footer" href="https://ember-workbench.dev/?q=" aria-label="Search all the tools"><svg viewBox="0 0 22 22" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5 20 20"/></svg><span class="wb-search-label">Search</span><span class="wb-search-key" aria-hidden="true"></span></a>
 </div>
-<div class="wb-family">
-<a href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="16" height="16"> Part of Ember Workbench</a>
 <div class="wb-kinds">
 <div class="wb-kind"><span>Libraries</span>
 <ul class="wb-tools" data-kind="library">
@@ -127,16 +330,20 @@
 <li><a href="https://ember-workbench.dev/formwright/"><img src="https://ember-workbench.dev/images/logos/ember-formwright.svg" alt="" width="16" height="16">Formwright</a></li>
 <li><a href="https://ember-workbench.dev/lattice/"><img src="https://ember-workbench.dev/images/logos/ember-lattice.svg" alt="" width="16" height="16">Lattice</a></li>
 <li><a href="https://ember-workbench.dev/switchyard/"><img src="https://ember-workbench.dev/images/logos/switchyard.svg" alt="" width="16" height="16">Switchyard</a></li>
-<li><a href="https://ember-workbench.dev/truss/"><img src="https://ember-workbench.dev/images/logos/truss.svg" alt="" width="16" height="16">Truss</a></li>
 <li><a href="https://ember-workbench.dev/dovetail/"><img src="https://ember-workbench.dev/images/logos/dovetail.svg" alt="" width="16" height="16">Dovetail</a></li>
+<li><a href="https://ember-workbench.dev/ledger/"><img src="https://ember-workbench.dev/images/logos/ledger.svg" alt="" width="16" height="16">Ledger</a></li>
+<li><a href="https://ember-workbench.dev/inlay/"><img src="https://ember-workbench.dev/images/logos/inlay.svg" alt="" width="16" height="16">Inlay</a></li>
 <li><a href="https://ember-workbench.dev/real-enums/"><img src="https://ember-workbench.dev/images/logos/real-enums.svg" alt="" width="16" height="16">Real Enums</a></li>
 <li><a href="https://ember-workbench.dev/millwork/"><img src="https://ember-workbench.dev/images/logos/millwork.svg" alt="" width="16" height="16">Millwork</a></li>
+<li><a href="https://ember-workbench.dev/truss/"><img src="https://ember-workbench.dev/images/logos/truss.svg" alt="" width="16" height="16">Truss</a></li>
 <li><a href="https://ember-workbench.dev/veneer/"><img src="https://ember-workbench.dev/images/logos/veneer.svg" alt="" width="16" height="16">Veneer</a></li>
 <li><a href="https://ember-workbench.dev/marquetry/"><img src="https://ember-workbench.dev/images/logos/ember-marquetry.svg" alt="" width="16" height="16">Marquetry</a></li>
 <li><a href="https://ember-workbench.dev/meridian/"><img src="https://ember-workbench.dev/images/logos/meridian.svg" alt="" width="16" height="16">Meridian</a></li>
 <li><a href="https://ember-workbench.dev/spline/"><img src="https://ember-workbench.dev/images/logos/spline.svg" alt="" width="16" height="16">Spline</a></li>
 <li><a href="https://ember-workbench.dev/scribe/"><img src="https://ember-workbench.dev/images/logos/scribe.svg" alt="" width="16" height="16">Scribe</a></li>
 <li><a href="https://ember-workbench.dev/harnessed/"><img src="https://ember-workbench.dev/images/logos/harnessed.svg" alt="" width="16" height="16">Harnessed</a></li>
+<li><a href="https://ember-workbench.dev/foreman/"><img src="https://ember-workbench.dev/images/logos/foreman.svg" alt="" width="16" height="16">Foreman</a></li>
+<li><a href="https://ember-workbench.dev/biscuit/"><img src="https://ember-workbench.dev/images/logos/biscuit.svg" alt="" width="16" height="16">Biscuit</a></li>
 </ul>
 </div>
 <div class="wb-kind"><span>Apps</span>
@@ -149,11 +356,19 @@
 <div class="wb-kind"><span>Tooling</span>
 <ul class="wb-tools" data-kind="tooling">
 <li><a href="https://ember-workbench.dev/jig/"><img src="https://ember-workbench.dev/images/logos/jig.svg" alt="" width="16" height="16">Jig</a></li>
+<li><a href="https://ember-workbench.dev/till/"><img src="https://ember-workbench.dev/images/logos/till.svg" alt="" width="16" height="16">Till</a></li>
 <li><a href="https://ember-workbench.dev/railyard/" aria-current="page"><img src="https://ember-workbench.dev/images/logos/railyard.svg" alt="" width="16" height="16">Railyard</a></li>
 <li><a href="https://ember-workbench.dev/skillsaw/"><img src="https://ember-workbench.dev/images/logos/skillsaw.svg" alt="" width="16" height="16">Skillsaw</a></li>
 </ul>
 </div>
 </div>
+<div class="wb-end">
+<p class="wb-brand">MIT © <a class="wb-holder" href="https://joegaudet.com/"><img src="https://ember-workbench.dev/images/joe.webp" alt="" width="22" height="22">Joe Gaudet</a></p>
+<p class="wb-family"><a href="https://ember-workbench.dev/"><img src="https://ember-workbench.dev/images/logo.svg" alt="" width="16" height="16"> Part of Ember Workbench</a></p>
+<ul class="wb-links">
+<li><a href="https://ember-workbench.dev/status/">Status</a></li>
+<li><a href="https://ember-workbench.dev/knowledge-base/">Knowledge base</a></li>
+</ul>
 </div>
 </div>
 </footer>

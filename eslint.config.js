@@ -17,10 +17,11 @@ export default tseslint.config(
       'docs/**',
       // The Ember Workbench release kit: a copy, checked by scripts/release-kit.test.mjs.
       'scripts/release-kit/**',
-      // The Ember Workbench footer kit: a copy and the component that it writes, checked by
+      // The Ember Workbench footer kit: a copy and the components that it writes, checked by
       // scripts/workbench-footer.test.mjs.
       'scripts/workbench-footer/**',
       'docs-app/app/components/workbench-footer.gts',
+      'docs-app/app/components/workbench-header.gts',
       'docs-app/config/**',
       'docs-app/tmp/**',
       '**/*.cjs',
