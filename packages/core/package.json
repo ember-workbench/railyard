@@ -1,6 +1,6 @@
 {
   "name": "@railyard-ts/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A typed client for the Railway public GraphQL API, and deployStack: an idempotent deploy of a project's services from a typed spec.",
   "license": "MIT",
   "author": "Joe Gaudet <joe@joegaudet.com>",
