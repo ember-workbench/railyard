@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createClient, dashboardUrl, RailwayError, resolveToken } from '@railyard-ts/core'
 import { edges, fakeRailway } from './fake-railway.ts'
 
+type Input = Record<string, unknown>
+
 let server: Awaited<ReturnType<typeof fakeRailway>> | undefined
 afterEach(async () => {
   await server?.close()
@@ -71,7 +73,130 @@ describe('the client', () => {
     expect((error as RailwayError).message).toMatch(/Project not found/)
   })
 
-  it('sends only queries that are valid against the Railway schema', async () => {
+  it('sends a valid query from each method, and gives its answer', async () => {
+    const named = { id: 'x1', name: 'bench' }
+    const environment = { id: 'e1', name: 'pr-12', isEphemeral: true }
+    const scope = { projectId: 'p1', environmentId: 'e1', serviceId: 's1' }
+    const at = { id: 'd1', projectId: 'p1', serviceId: 's1', environmentId: 'e1' }
+    const logsUrl = 'https://railway.com/project/p1/service/s1?environmentId=e1&id=d1'
+    const domains = {
+      serviceDomains: [{ id: 'sd1', domain: 'a.up.railway.app' }],
+      customDomains: [],
+    }
+    const volume = { id: 'vi1', mountPath: '/data', serviceId: 's1', volumeId: 'v1' }
+    const trigger = { id: 't1', repository: 'acme/app', branch: 'main' }
+    const log = { timestamp: '2026-12-09T00:00:00Z', message: 'up', severity: null }
+    type Client = ReturnType<typeof createClient>
+    type Method = Exclude<keyof Client, 'request'>
+    /** Each method: its call, the data of the server for its root field, and its answer. */
+    const methods: Record<Method, [(r: Client) => Promise<unknown>, Input, unknown]> = {
+      projects: [r => r.projects(), { projects: edges([named]) }, [named]],
+      project: [
+        r => r.project('p1'),
+        { project: { ...named, environments: edges([environment]), services: edges([named]) } },
+        { ...named, environments: [environment], services: [named] },
+      ],
+      createProject: [r => r.createProject({ name: 'bench' }), { projectCreate: named }, named],
+      environments: [
+        r => r.environments('p1', { ephemeral: true }),
+        { environments: edges([environment]) },
+        [environment],
+      ],
+      prEnvironments: [r => r.prEnvironments('p1'), { environments: edges([]) }, []],
+      createEnvironment: [
+        r => r.createEnvironment({ projectId: 'p1', name: 'pr-12', ephemeral: true }),
+        { environmentCreate: environment },
+        environment,
+      ],
+      deleteEnvironment: [r => r.deleteEnvironment('e1'), { environmentDelete: true }, true],
+      createService: [
+        r => r.createService({ projectId: 'p1', environmentId: 'e1', name: 'bench' }),
+        { serviceCreate: named },
+        named,
+      ],
+      serviceSource: [
+        r => r.serviceSource('s1', 'e1'),
+        { serviceInstance: { source: { image: 'nginx:1', repo: null } } },
+        { image: 'nginx:1', repo: null },
+      ],
+      updateServiceSource: [
+        r => r.updateServiceSource('s1', 'e1', { image: 'nginx:2' }),
+        { serviceInstanceUpdate: true },
+        true,
+      ],
+      deploymentTriggers: [
+        r => r.deploymentTriggers(scope),
+        { deploymentTriggers: edges([trigger]) },
+        [trigger],
+      ],
+      updateDeploymentTriggerBranch: [
+        r => r.updateDeploymentTriggerBranch('t1', 'release'),
+        { deploymentTriggerUpdate: { id: 't1' } },
+        undefined,
+      ],
+      autoDeploy: [
+        r => r.autoDeploy(scope),
+        { serviceInstanceAutoDeployStatus: { enabled: true } },
+        true,
+      ],
+      setAutoDeploy: [
+        r => r.setAutoDeploy({ ...scope, enabled: false }),
+        { serviceInstanceAutoDeployUpdate: { enabled: false } },
+        false,
+      ],
+      variables: [r => r.variables(scope), { variables: { A: '1' } }, { A: '1' }],
+      upsertVariables: [
+        r => r.upsertVariables({ ...scope, variables: { A: '1' } }),
+        { variableCollectionUpsert: true },
+        true,
+      ],
+      volumes: [
+        r => r.volumes('e1'),
+        { environment: { volumeInstances: edges([volume]) } },
+        [volume],
+      ],
+      createVolume: [
+        r => r.createVolume({ ...scope, mountPath: '/data' }),
+        { volumeCreate: named },
+        named,
+      ],
+      domains: [r => r.domains(scope), { domains }, domains],
+      createServiceDomain: [
+        r => r.createServiceDomain({ environmentId: 'e1', serviceId: 's1' }),
+        { serviceDomainCreate: domains.serviceDomains[0] },
+        domains.serviceDomains[0],
+      ],
+      createCustomDomain: [
+        r => r.createCustomDomain({ ...scope, domain: 'otel.example.com' }),
+        { customDomainCreate: { id: 'cd1', domain: 'otel.example.com' } },
+        { id: 'cd1', domain: 'otel.example.com' },
+      ],
+      deploy: [r => r.deploy('s1', 'e1'), { serviceInstanceDeployV2: 'd1' }, 'd1'],
+      deployment: [r => r.deployment('d1'), { deployment: at }, { ...at, logsUrl }],
+      deployments: [
+        r => r.deployments({ projectId: 'p1' }),
+        { deployments: edges([at]) },
+        [{ ...at, logsUrl }],
+      ],
+      deploymentLogs: [r => r.deploymentLogs('d1'), { deploymentLogs: [log] }, [log]],
+      buckets: [r => r.buckets('p1'), { project: { buckets: edges([named]) } }, [named]],
+      createBucket: [
+        r => r.createBucket({ projectId: 'p1', environmentId: 'e1', name: 'bench' }),
+        { bucketCreate: named },
+        named,
+      ],
+    }
+    for (const [name, [call, data, answer]] of Object.entries(methods)) {
+      const handlers = Object.entries(data).map(([field, value]) => [field, () => value])
+      server = await fakeRailway(Object.fromEntries(handlers))
+      const railway = createClient({ token: 't', endpoint: server.endpoint })
+      expect(await call(railway), name).toEqual(answer)
+      expect(server.fields(), name).toEqual(Object.keys(data))
+      await server.close()
+    }
+  })
+
+  it('gets the error of the schema for a query that is not valid', async () => {
     server = await fakeRailway({ project: () => ({ id: 'p1' }) })
     const railway = createClient({ token: 't', endpoint: server.endpoint })
     await expect(railway.request('query { project(id: "p1") { nope } }')).rejects.toThrow(
@@ -188,8 +313,15 @@ describe('the client', () => {
     const railway = createClient({ token: 't', endpoint: server.endpoint })
     const deployment = await railway.deployment('d1')
     expect(deployment.status).toBe('SUCCESS')
-    expect(deployment.logsUrl).toBe(dashboardUrl(deployment))
-    expect(deployment.logsUrl).toContain('d1')
+    expect(deployment.logsUrl).toBe(
+      'https://railway.com/project/p1/service/s1?environmentId=e1&id=d1',
+    )
+  })
+
+  it('leaves the service out of the dashboard link of a deployment that has none', () => {
+    expect(dashboardUrl({ id: 'd1', projectId: 'p1', serviceId: null, environmentId: 'e1' })).toBe(
+      'https://railway.com/project/p1?environmentId=e1&id=d1',
+    )
   })
 
   it('reads the logs of a deployment', async () => {
