@@ -4,7 +4,8 @@ import { realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createClient, resolveToken } from './client'
 import { deployStack } from './deploy'
-import type { StackSpec } from './deploy'
+import type { PrEnvironment, RailwayClient } from './client'
+import type { ServiceResult, StackSpec } from './deploy'
 
 const USAGE = `usage:
   railyard deploy <spec.json>   create or update the services of the spec
@@ -17,34 +18,44 @@ interface Io {
   print: (line: string) => void
 }
 
+type Command = (railway: RailwayClient, target: string) => Promise<string[]>
+
+const prLine = ({ name, pr, status, url }: PrEnvironment) =>
+  `${name}  #${pr.number ?? '?'}  ${status ?? 'NO DEPLOY'}  ${url ?? ''}`.trim()
+
+const serviceLine = ({ name, changes, deploymentId }: ServiceResult) => {
+  const deployment = deploymentId ? `  deployment ${deploymentId}` : ''
+  return `${name}  ${changes.join(', ') || 'no change'}${deployment}`
+}
+
+/** Each command gives the lines to print. */
+const COMMANDS = new Map<string | undefined, Command>([
+  ['envs', async (railway, projectId) => (await railway.prEnvironments(projectId)).map(prLine)],
+  [
+    'deploy',
+    async (railway, file) => {
+      const spec = JSON.parse(await readFile(file, 'utf8')) as StackSpec
+      return (await deployStack(railway, spec)).services.map(serviceLine)
+    },
+  ],
+])
+
+/** The client of the token and the endpoint in `env`. A test does not use the real environment. */
+function clientOf(env: Io['env']): RailwayClient {
+  const { token, type } = resolveToken({}, env)
+  const endpoint = env.RAILYARD_ENDPOINT
+  return createClient({ token, tokenType: type, ...(endpoint && { endpoint }) })
+}
+
 /** Run one CLI command. Returns the exit code. */
 export async function run(args: string[], { env, print }: Io): Promise<number> {
-  const [command, target] = args
-  if ((command !== 'deploy' && command !== 'envs') || !target) {
+  const [name, target] = args
+  const command = COMMANDS.get(name)
+  if (!command || !target) {
     print(USAGE)
     return 1
   }
-  // Read the token from `env`, so a test does not use the real environment.
-  const { token, type } = resolveToken({}, env)
-  const railway = createClient({
-    token,
-    tokenType: type,
-    ...(env.RAILYARD_ENDPOINT && { endpoint: env.RAILYARD_ENDPOINT }),
-  })
-
-  if (command === 'envs') {
-    for (const pr of await railway.prEnvironments(target))
-      print(
-        `${pr.name}  #${pr.pr.number ?? '?'}  ${pr.status ?? 'NO DEPLOY'}  ${pr.url ?? ''}`.trim(),
-      )
-    return 0
-  }
-
-  const spec = JSON.parse(await readFile(target, 'utf8')) as StackSpec
-  for (const s of (await deployStack(railway, spec)).services) {
-    const changes = s.changes.length ? s.changes.join(', ') : 'no change'
-    print(`${s.name}  ${changes}${s.deploymentId ? `  deployment ${s.deploymentId}` : ''}`)
-  }
+  for (const line of await command(clientOf(env), target)) print(line)
   return 0
 }
 
