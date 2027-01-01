@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { createClient, deployStack } from '@railyard-ts/core'
 import type { StackSpec } from '@railyard-ts/core'
 import { edges, fakeRailway } from './fake-railway.ts'
+import type { Handler } from './fake-railway.ts'
 
 type Input = Record<string, unknown>
 
@@ -160,6 +161,28 @@ afterEach(async () => {
   await server?.close()
   server = undefined
 })
+
+/**
+ * Start the fake server. `deploy` deploys a stack and gives the result of its first service.
+ * `mutations` gives the changes that the last `deploy` sent to Railway, in order.
+ */
+async function start(handlers: Record<string, Handler>) {
+  const { calls, endpoint } = (server = await fakeRailway(handlers))
+  const railway = createClient({ token: 't', endpoint })
+  let before = 0
+  return {
+    deploy: async (services: StackSpec['services']) => {
+      before = calls.length
+      const spec = { projectId: 'p1', environmentId: 'e1', services }
+      return (await deployStack(railway, spec)).services[0]!
+    },
+    mutations: () =>
+      calls
+        .slice(before)
+        .flatMap(call => call.fields)
+        .filter(field => MUTATIONS.includes(field)),
+  }
+}
 
 describe('deployStack', () => {
   it('creates each service, its volume and its domains, then deploys it', async () => {
@@ -350,6 +373,200 @@ describe('deployStack', () => {
       ])
       expect(state.services[0]).toMatchObject({ repo: 'joegaudet/benchdog', branch: 'release' })
       expect(result.services[0]!.changes).toEqual(['source'])
+    })
+
+    it('connects the service to a different repo', async () => {
+      const { state, handlers } = railwayState()
+      const { deploy, mutations } = await start(handlers)
+      await deploy({ collector: { repo: 'joegaudet/benchdog' } })
+
+      const { changes } = await deploy({ collector: { repo: 'joegaudet/kiln' } })
+
+      expect(mutations()).toEqual(['serviceConnect', 'serviceInstanceDeployV2'])
+      expect(state.services[0]!.repo).toBe('joegaudet/kiln')
+      expect(changes).toEqual(['source'])
+    })
+
+    it('keeps the branch of the service when the spec has no branch', async () => {
+      const { state, handlers } = railwayState()
+      const { deploy, mutations } = await start(handlers)
+      await deploy({ collector: { repo: 'joegaudet/benchdog', branch: 'release' } })
+
+      const { changes } = await deploy({ collector: { repo: 'joegaudet/benchdog' } })
+
+      expect(mutations()).toEqual([])
+      expect(state.services[0]!.branch).toBe('release')
+      expect(changes).toEqual([])
+    })
+
+    it('moves the trigger of the repo of the spec, not the trigger of a different repo', async () => {
+      const { handlers } = railwayState()
+      const moved: Input[] = []
+      const { deploy } = await start({
+        ...handlers,
+        deploymentTriggers: () =>
+          edges([
+            { id: 't-docs', repository: 'joegaudet/docs', branch: 'main' },
+            { id: 't-benchdog', repository: 'joegaudet/benchdog', branch: 'main' },
+          ]),
+        deploymentTriggerUpdate: variables => {
+          moved.push(variables)
+          return { id: variables.id }
+        },
+      })
+      await deploy({ collector: { repo: 'joegaudet/benchdog' } })
+
+      const { changes } = await deploy({
+        collector: { repo: 'joegaudet/benchdog', branch: 'release' },
+      })
+
+      expect(moved).toEqual([{ id: 't-benchdog', input: { branch: 'release' } }])
+      expect(changes).toEqual(['branch'])
+    })
+
+    it('connects the repo again when the service has no trigger', async () => {
+      const { state, handlers } = railwayState()
+      const { deploy, mutations } = await start({
+        ...handlers,
+        deploymentTriggers: () => edges([]),
+      })
+      await deploy({ collector: { repo: 'joegaudet/benchdog' } })
+
+      const { changes } = await deploy({
+        collector: { repo: 'joegaudet/benchdog', branch: 'release' },
+      })
+
+      expect(mutations()).toEqual(['serviceConnect', 'serviceInstanceDeployV2'])
+      expect(state.services[0]!.branch).toBe('release')
+      expect(changes).toEqual(['branch'])
+    })
+
+    it('changes auto-deploy on an existing service with no deploy', async () => {
+      const { state, handlers } = railwayState()
+      const { deploy, mutations } = await start(handlers)
+      await deploy({ collector: { repo: 'joegaudet/benchdog' } })
+
+      const { changes, deploymentId } = await deploy({
+        collector: { repo: 'joegaudet/benchdog', autoDeploy: false },
+      })
+
+      expect(mutations()).toEqual(['serviceInstanceAutoDeployUpdate'])
+      expect(state.services[0]!.autoDeploy).toBe(false)
+      expect(changes).toEqual(['auto-deploy'])
+      expect(deploymentId).toBeNull()
+    })
+  })
+
+  it('refuses autoDeploy on an image service', async () => {
+    const { handlers } = railwayState()
+    const { deploy } = await start(handlers)
+    await expect(deploy({ web: { image: 'nginx:1', autoDeploy: false } })).rejects.toThrow(
+      /web: branch and autoDeploy need a repo/,
+    )
+  })
+
+  it('sets the image of an existing service that has no source', async () => {
+    const { state, handlers } = railwayState()
+    state.services.push({ id: 's9', name: 'web', autoDeploy: true, vars: {} })
+    const { deploy } = await start({ ...handlers, serviceInstance: () => ({ source: null }) })
+
+    const { changes } = await deploy({ web: { image: 'nginx:1' } })
+
+    expect(state.services[0]!.image).toBe('nginx:1')
+    expect(changes).toEqual(['source'])
+  })
+
+  describe('the volume of a service', () => {
+    it('is created when a different service has a volume on the same path', async () => {
+      const { state, handlers } = railwayState()
+      const { deploy } = await start(handlers)
+      await deploy({ postgres: { image: 'postgres:17', volume: { mountPath: '/data' } } })
+
+      const { changes } = await deploy({
+        redis: { image: 'redis:8', volume: { mountPath: '/data' } },
+      })
+
+      expect(changes).toEqual(['create', 'volume'])
+      expect(state.volumes.map(v => [v.serviceId, v.mountPath])).toEqual([
+        ['s1', '/data'],
+        ['s2', '/data'],
+      ])
+    })
+
+    it('is created when the service has a volume on a different path only', async () => {
+      const { state, handlers } = railwayState()
+      const { deploy } = await start(handlers)
+      await deploy({ redis: { image: 'redis:8', volume: { mountPath: '/old' } } })
+
+      const { changes } = await deploy({
+        redis: { image: 'redis:8', volume: { mountPath: '/data' } },
+      })
+
+      expect(changes).toEqual(['volume'])
+      expect(state.volumes.map(v => v.mountPath)).toEqual(['/old', '/data'])
+    })
+  })
+
+  describe('the domains of a service', () => {
+    const inputOf = (field: string) =>
+      server!.calls.find(call => call.fields[0] === field)!.variables.input
+
+    it('send their traffic to the port of the spec', async () => {
+      const { handlers } = railwayState()
+      const { deploy } = await start(handlers)
+
+      await deploy({ web: { image: 'nginx:1', domain: { port: 8080, custom: 'example.com' } } })
+
+      expect(inputOf('serviceDomainCreate')).toEqual({
+        environmentId: 'e1',
+        serviceId: 's1',
+        targetPort: 8080,
+      })
+      expect(inputOf('customDomainCreate')).toEqual({
+        projectId: 'p1',
+        environmentId: 'e1',
+        serviceId: 's1',
+        domain: 'example.com',
+        targetPort: 8080,
+      })
+    })
+
+    it('let Railway find the port when the spec has no port', async () => {
+      const { handlers } = railwayState()
+      const { deploy } = await start(handlers)
+
+      const { url } = await deploy({ web: { image: 'nginx:1', domain: {} } })
+
+      expect(inputOf('serviceDomainCreate')).toEqual({ environmentId: 'e1', serviceId: 's1' })
+      expect(url).toBe('https://web.up.railway.app')
+    })
+
+    it('are added to an existing service with no deploy', async () => {
+      const { handlers } = railwayState()
+      const { deploy, mutations } = await start(handlers)
+      await deploy({ web: { image: 'nginx:1' } })
+
+      const first = await deploy({ web: { image: 'nginx:1', domain: {} } })
+      expect(mutations()).toEqual(['serviceDomainCreate'])
+      expect(first).toMatchObject({ changes: ['service domain'], deploymentId: null })
+
+      const second = await deploy({ web: { image: 'nginx:1', domain: { custom: 'example.com' } } })
+      expect(mutations()).toEqual(['customDomainCreate'])
+      expect(second).toMatchObject({ changes: ['custom domain'], deploymentId: null })
+    })
+
+    it('get a new custom domain when the service has a different one', async () => {
+      const { state, handlers } = railwayState()
+      const { deploy } = await start(handlers)
+      await deploy({ web: { image: 'nginx:1', domain: { custom: 'old.example.com' } } })
+
+      const { changes, url } = await deploy({
+        web: { image: 'nginx:1', domain: { custom: 'new.example.com' } },
+      })
+
+      expect(changes).toEqual(['custom domain'])
+      expect(state.customDomains.map(d => d.domain)).toEqual(['old.example.com', 'new.example.com'])
+      expect(url).toBe('https://new.example.com')
     })
   })
 })
