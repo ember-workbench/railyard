@@ -4,5 +4,12 @@
     "accent": "#7e22ce",
     "accentDark": "#d8b4fe",
     "logo": "docs/site/logo.svg"
+  },
+  "quality": {
+    "standard": {
+      "skip": {
+        "ember-template-lint": "eslint-plugin-ember has the same rules. eslint.config.js turns them on with its template-lint-migration config."
+      }
+    }
   }
 }
