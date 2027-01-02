@@ -5,11 +5,12 @@ name: ci
 # tests.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -17,6 +18,7 @@ permissions:
 
 jobs:
   gate:
+    if: github.event.pull_request.draft != true
     name: gate
     runs-on: ubuntu-latest
     steps:
