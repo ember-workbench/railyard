@@ -24,9 +24,9 @@ The packages:
 - `@railyard-ts/core`: the client, `deployStack` and the CLI. It is the only public package.
 - `@railyard-ts/test-support`: the Harnessed base harness of the guide tests. It is private.
 
-The release kit (`scripts/release-kit/`, `release-kit.json`) and the footer kit
-(`scripts/workbench-footer/`, `workbench-footer.json`) are copies. Do not edit a copy: change
-the source in joegaudet.github.io, then copy the kit again.
+The release workflow in `.github/workflows/release.yml` pins the Workbench release kit.
+The footer kit (`scripts/workbench-footer/`, `workbench-footer.json`) is a copy.
+Change the source in joegaudet.github.io, then copy the footer kit again.
 
 ## The Railway API
 
